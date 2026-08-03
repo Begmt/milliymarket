@@ -36,3 +36,26 @@ export const orderItems = sqliteTable("order_items", {
   quantity: integer("quantity").notNull(),
   unitPrice: real("unit_price").notNull(),
 });
+
+export const users = sqliteTable("users", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  externalId: text("external_id").notNull().unique(),
+  email: text("email").notNull().unique(),
+  fullName: text("full_name").notNull().default(""),
+  phone: text("phone").notNull().default(""),
+  role: text("role").notNull().default("customer"),
+  locale: text("locale").notNull().default("ru"),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const addresses = sqliteTable("addresses", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id").notNull().references(() => users.id),
+  label: text("label").notNull().default("Дом"),
+  city: text("city").notNull(),
+  street: text("street").notNull(),
+  details: text("details").notNull().default(""),
+  isDefault: integer("is_default", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
