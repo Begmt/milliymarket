@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Lang = "ru" | "uz";
 type CategoryKey = "all" | "fresh" | "electronics" | "home" | "appliances" | "health" | "outdoor";
@@ -39,7 +39,7 @@ const categoryData: {key: Exclude<CategoryKey,"all">; icon:string; ru:[string,st
   {key:"outdoor",icon:"⛺",ru:["Отдых","Всё для приключений"],uz:["Dam olish","Sarguzasht uchun barcha narsa"]}
 ];
 
-const products = [
+const fallbackProducts = [
   {id:1,category:"fresh" as CategoryKey,price:36.99,old:45.99,rating:4.9,reviews:842,image:"https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80",ru:["Набор органических продуктов","Цена для участников"],uz:["Organik mahsulotlar to‘plami","A’zolar narxi"]},
   {id:2,category:"electronics" as CategoryKey,price:79.99,old:119.99,rating:4.8,reviews:1204,image:"https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80",ru:["Беспроводные наушники Studio","Экономия $40"],uz:["Studio simsiz quloqchinlari","$40 tejang"]},
   {id:3,category:"home" as CategoryKey,price:289.99,old:349.99,rating:4.7,reviews:316,image:"https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=900&q=80",ru:["Льняное кресло Cloud","Только онлайн"],uz:["Cloud zig‘ir kreslosi","Faqat onlayn"]},
@@ -48,12 +48,14 @@ const products = [
 
 export default function Home() {
   const [lang,setLang]=useState<Lang>("ru"); const t=copy[lang];
-  const [cart,setCart]=useState<number[]>([]); const [liked,setLiked]=useState<number[]>([]); const [query,setQuery]=useState(""); const [active,setActive]=useState<CategoryKey>("all"); const [toast,setToast]=useState(""); const [cartOpen,setCartOpen]=useState(false);
+  const [productData,setProductData]=useState(fallbackProducts); const [cart,setCart]=useState<number[]>([]); const [liked,setLiked]=useState<number[]>([]); const [query,setQuery]=useState(""); const [active,setActive]=useState<CategoryKey>("all"); const [toast,setToast]=useState(""); const [cartOpen,setCartOpen]=useState(false); const [ordering,setOrdering]=useState(false);
   const categoryName=(key:CategoryKey)=>key==="all"?(lang==="ru"?"Все":"Barchasi"):(categoryData.find(c=>c.key===key)?.[lang][0]||"");
-  const shown=useMemo(()=>products.filter(p=>(active==="all"||p.category===active)&&p[lang][0].toLowerCase().includes(query.toLowerCase())),[active,query,lang]);
-  const total=cart.reduce((sum,id)=>sum+(products.find(p=>p.id===id)?.price||0),0);
+  useEffect(()=>{fetch("/api/products").then(r=>r.ok?r.json():Promise.reject()).then(({products})=>setProductData(products.map((p:{id:number;category:CategoryKey;price:number;oldPrice:number;rating:number;reviews:number;image:string;nameRu:string;nameUz:string;badgeRu:string;badgeUz:string})=>({id:p.id,category:p.category,price:p.price,old:p.oldPrice,rating:p.rating,reviews:p.reviews,image:p.image,ru:[p.nameRu,p.badgeRu],uz:[p.nameUz,p.badgeUz]})))).catch(()=>{})},[]);
+  const shown=useMemo(()=>productData.filter(p=>(active==="all"||p.category===active)&&p[lang][0].toLowerCase().includes(query.toLowerCase())),[active,query,lang,productData]);
+  const total=cart.reduce((sum,id)=>sum+(productData.find(p=>p.id===id)?.price||0),0);
   const add=(id:number)=>{setCart(v=>[...v,id]);setToast(t.added);setTimeout(()=>setToast(""),1800)};
   const switchLang=(next:Lang)=>{setLang(next);setQuery("");document.documentElement.lang=next};
+  const checkout=async()=>{setOrdering(true);try{const quantities=new Map<number,number>();cart.forEach(id=>quantities.set(id,(quantities.get(id)??0)+1));const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({locale:lang,items:[...quantities].map(([productId,quantity])=>({productId,quantity}))})});const data=await response.json();if(!response.ok)throw new Error(data.error);setCart([]);setCartOpen(false);setToast(lang==="ru"?`Заказ ${data.order.orderNumber} создан`:`${data.order.orderNumber} buyurtma yaratildi`);setTimeout(()=>setToast(""),3000)}catch{setToast(lang==="ru"?"Не удалось создать заказ":"Buyurtma yaratilmadi");setTimeout(()=>setToast(""),3000)}finally{setOrdering(false)}};
 
   return <main>
     <div className="promo">{t.promo} <span>{t.benefitsLink}</span></div>
@@ -67,6 +69,6 @@ export default function Home() {
     <section className="membership" id="membership"><div><small>{t.memberTag}</small><h2>{t.memberTitle1}<br/>{t.memberTitle2}</h2><p>{t.memberText}</p><button>{t.join}</button></div><div className="card"><div className="card-logo">MILLIY <b>MARKET</b></div><span>{t.executive}</span><strong>•••• &nbsp; 4278</strong><small>{t.since}</small></div></section>
     <footer><div className="footer-logo"><div className="logo light"><b>MILLIY</b><em>MARKET</em><small>MARKETPLACE</small></div><p>{t.better.split("\n").map((s,i)=><span key={s}>{s}{i===0&&<br/>}</span>)}</p></div><div><strong>{t.shop}</strong><a>{t.grocery}</a><a>{categoryName("electronics")}</a><a>{categoryName("home")}</a></div><div><strong>{t.help}</strong><a>{t.service}</a><a>{t.orders}</a><a>{t.shipping}</a></div><div><strong>{t.membership}</strong><a>{t.joinMarket}</a><a>{t.memberBenefits}</a><a>{t.rewardsShort}</a></div><div className="newsletter"><strong>{t.newsletter}</strong><p>{t.newsletterText}</p><label><input placeholder={t.email}/><button>→</button></label></div></footer>
     <div className="copyright">{t.copyright}</div>{toast&&<div className="toast">✓ {toast}</div>}
-    {cartOpen&&<div className="overlay" onClick={()=>setCartOpen(false)}><aside onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setCartOpen(false)}>×</button><h2>{t.yourCart} <span>{cart.length}</span></h2>{cart.length===0?<div className="cart-empty">{t.emptyCart}<button onClick={()=>setCartOpen(false)}>{t.start}</button></div>:<>{cart.map((id,idx)=>{const p=products.find(x=>x.id===id)!;return <div className="cart-item" key={`${id}-${idx}`}><img src={p.image} alt=""/><div><b>{p[lang][0]}</b><span>${p.price}</span></div><button onClick={()=>setCart(v=>v.filter((_,i)=>i!==idx))}>×</button></div>})}<div className="cart-total"><span>{t.total}</span><strong>${total.toFixed(2)}</strong></div><button className="checkout">{t.checkout}</button></>}</aside></div>}
+    {cartOpen&&<div className="overlay" onClick={()=>setCartOpen(false)}><aside onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setCartOpen(false)}>×</button><h2>{t.yourCart} <span>{cart.length}</span></h2>{cart.length===0?<div className="cart-empty">{t.emptyCart}<button onClick={()=>setCartOpen(false)}>{t.start}</button></div>:<>{cart.map((id,idx)=>{const p=productData.find(x=>x.id===id)!;return <div className="cart-item" key={`${id}-${idx}`}><img src={p.image} alt=""/><div><b>{p[lang][0]}</b><span>${p.price}</span></div><button onClick={()=>setCart(v=>v.filter((_,i)=>i!==idx))}>×</button></div>})}<div className="cart-total"><span>{t.total}</span><strong>${total.toFixed(2)}</strong></div><button className="checkout" disabled={ordering} onClick={checkout}>{ordering?(lang==="ru"?"Оформляем…":"Rasmiylashtirilmoqda…"):t.checkout}</button></>}</aside></div>}
   </main>
 }
