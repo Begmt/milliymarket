@@ -3,7 +3,7 @@ import { getDb } from "../../../db";
 import { orderItems, orders, products } from "../../../db/schema";
 import { currentProfile } from "../../../lib/current-user";
 
-type OrderPayload = { items?: { productId?: number; quantity?: number }[]; locale?: "ru" | "uz"; customerName?: string; customerPhone?: string };
+type OrderPayload = { items?: { productId?: number; quantity?: number }[]; locale?: "ru" | "uz"; customerName?: string; customerPhone?: string; promoCode?: string };
 
 export async function GET() {
   try {
@@ -29,7 +29,10 @@ export async function POST(request: Request) {
     const quantities = new Map<number,number>();
     normalized.forEach(i => quantities.set(i.productId, (quantities.get(i.productId) ?? 0) + i.quantity));
     for (const product of available) if ((quantities.get(product.id) ?? 0) > product.stock) return Response.json({ error: `Insufficient stock for product ${product.id}` }, { status: 409 });
-    const total = available.reduce((sum,p) => sum + p.price * (quantities.get(p.id) ?? 0), 0);
+    const subtotal = available.reduce((sum,p) => sum + p.price * (quantities.get(p.id) ?? 0), 0);
+    const promoCode = payload.promoCode?.trim().toUpperCase();
+    const discount = promoCode === "MILLIY10" ? subtotal * 0.1 : promoCode === "WELCOME" ? Math.min(5, subtotal) : 0;
+    const total = subtotal - discount;
     const orderNumber = `MM-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0,4).toUpperCase()}`;
     const [order] = await db.insert(orders).values({ orderNumber, locale: payload.locale === "uz" ? "uz" : "ru", customerName: payload.customerName?.trim().slice(0,80) || user?.fullName || "Guest", customerPhone: payload.customerPhone?.trim().slice(0,30) || user?.phone || "", userId:user?.id, total: Math.round(total * 100) / 100 }).returning();
     await db.insert(orderItems).values(available.map(p => ({ orderId:order.id, productId:p.id, quantity:quantities.get(p.id) ?? 0, unitPrice:p.price })));
