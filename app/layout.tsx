@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./portal.css";
 import "./manage.css";
+import "./demo.css";
 
 export const metadata: Metadata = {
   title: "Milliy Market — больше выгоды в каждой корзине",
