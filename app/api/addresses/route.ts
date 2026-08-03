@@ -1,0 +1,8 @@
+import { eq } from "drizzle-orm";
+import { getDb } from "../../../db";
+import { addresses } from "../../../db/schema";
+import { currentProfile } from "../../../lib/current-user";
+
+export async function GET(){const user=await currentProfile();if(!user)return Response.json({error:"Authentication required"},{status:401});return Response.json({addresses:await getDb().select().from(addresses).where(eq(addresses.userId,user.id))})}
+export async function POST(request:Request){const user=await currentProfile();if(!user)return Response.json({error:"Authentication required"},{status:401});const b=await request.json() as {label?:string;city?:string;street?:string;details?:string};if(!b.city?.trim()||!b.street?.trim())return Response.json({error:"City and street are required"},{status:400});const [address]=await getDb().insert(addresses).values({userId:user.id,label:b.label?.trim().slice(0,30)||"Дом",city:b.city.trim().slice(0,80),street:b.street.trim().slice(0,160),details:b.details?.trim().slice(0,160)||""}).returning();return Response.json({address},{status:201})}
+export async function DELETE(request:Request){const user=await currentProfile();if(!user)return Response.json({error:"Authentication required"},{status:401});const id=Number(new URL(request.url).searchParams.get("id"));if(!id)return Response.json({error:"id is required"},{status:400});const owned=await getDb().select().from(addresses).where(eq(addresses.id,id)).limit(1);if(!owned[0]||owned[0].userId!==user.id)return Response.json({error:"Not found"},{status:404});await getDb().delete(addresses).where(eq(addresses.id,id));return Response.json({ok:true})}

@@ -15,6 +15,13 @@
       "when": 1785775079577,
       "tag": "0001_cheerful_dragon_lord",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1785776528096,
+      "tag": "0002_tricky_odin",
+      "breakpoints": true
     }
   ]
 }

@@ -25,6 +25,7 @@ export const orders = sqliteTable("orders", {
   locale: text("locale").notNull().default("ru"),
   customerName: text("customer_name").notNull().default("Guest"),
   customerPhone: text("customer_phone").notNull().default(""),
+  userId: integer("user_id"),
   total: real("total").notNull(),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
