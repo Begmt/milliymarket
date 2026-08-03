@@ -3,6 +3,7 @@ import "./globals.css";
 import "./portal.css";
 import "./manage.css";
 import "./demo.css";
+import "./mobile-polish.css";
 
 export const metadata: Metadata = {
   title: "Milliy Market — больше выгоды в каждой корзине",
