@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cartwell — More value in every cart",
-  description: "Member-only savings on groceries, electronics, home and more.",
+  title: "Milliy Market — больше выгоды в каждой корзине",
+  description: "Клубный маркетплейс с выгодными ценами на продукты, электронику и товары для дома.",
   icons: { icon: "/favicon.svg" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="ru"><body>{children}</body></html>;
 }
